@@ -35,7 +35,8 @@ body{background:var(--plum);color:var(--ink);font:500 clamp(16px,1.25vw,24px)/1.
 .chip{border-radius:8px;background:rgba(255,247,236,.1);display:grid;place-items:center;font:600 clamp(12px,1vw,18px) Fredoka,sans-serif;color:rgba(255,247,236,.78);overflow:hidden;white-space:nowrap}
 .chip.done{background:rgba(255,138,61,.35)}
 .chip.on{background:var(--sun);color:var(--plum)}
-.pin{position:absolute;top:2px;bottom:2px;width:4px;border-radius:2px;background:var(--mint);left:6px}
+.pin{position:absolute;top:2px;bottom:2px;width:4px;border-radius:2px;background:var(--mint);left:6px;will-change:transform;transition:transform .1s linear}
+#ring{transition:stroke-dashoffset .1s linear}
 .btns{display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap}
 .btns.center{justify-content:center}
 

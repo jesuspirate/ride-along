@@ -17,6 +17,8 @@
   let tk = null, mode = 'gentle'; // gentle is always the default, on purpose
   let soundOn = store.get('sound', '1') === '1', voiceOn = store.get('voice', '1') === '1';
   let running = false, paused = false, d = 0, v = 4, hRef = 3, lastSeg = -1, preppedFor = -1, lastT = 0, clack = 0;
+  const STOP_AT = 13; // where the car stops, this far before the end of the line: behind the car in front
+  let dwell = 0, hudAt = 0;
   let ridesInARow = 0, lastCueKey = '', slow = 0, frames = 0, wake = null;
   const listeners = [];
   const emit = () => { const s = state(); listeners.forEach((f) => f(s)); };
@@ -83,11 +85,11 @@
     if (k === iconNow) return; iconNow = k;
     const svg = $('arrow'); svg.innerHTML = ICONS[k][0]; svg.style.transform = ICONS[k][1] ? `rotate(${ICONS[k][1]}deg)` : '';
   }
-  let cueNow = null;
+  let cueNow = null, ringTo = 0;
   function showCue(seg, now, count, frac) {
     const c = cueFor(ride, ride.track[seg].k), el = $('cue');
     const key = seg + '|' + now + '|' + count;
-    $('ring').style.strokeDashoffset = String(289 * (1 - frac));
+    ringTo = 289 * (1 - frac);
     if (key === lastCueKey) return;
     lastCueKey = key;
     el.classList.remove('hide'); el.classList.toggle('now', now);
@@ -126,11 +128,16 @@
   }
 
   /* ---------- Ride controls ---------- */
-  function reset() { d = 0; v = 4; hRef = ride.y0 || 3; lastSeg = -1; preppedFor = -1; lastCueKey = ''; slow = frames = 0; chips.forEach((c) => (c.className = 'chip')); }
+  function reset() { dwell = 0; hudAt = 0; d = 0; v = 4; hRef = ride.y0 || 3; lastSeg = -1; preppedFor = -1; lastCueKey = ''; slow = frames = 0; chips.forEach((c) => (c.className = 'chip')); }
+  let pinRun = 0;
+  const measure = () => { pinRun = Math.max(0, $('track').clientWidth - 16); };
+  addEventListener('resize', measure);
   function show(menu, end, hud) { $('start').hidden = !menu; $('end').hidden = !end; $('hudTop').hidden = $('hudBottom').hidden = !hud; $('pausedCard').hidden = true; }
   function begin() {
     audio(); if (ac && ac.state === 'suspended') ac.resume();
-    reset(); show(false, false, true);
+    reset(); show(false, false, true); measure();
+    const from = Number(new URLSearchParams(location.search).get('from')); // ?from=0.9 starts near the end, for testing
+    if (from > 0 && from < 1) { d = tk.total * from; hRef = Math.max(hRef, world.y()); }
     running = true; paused = false; $('pause').textContent = 'Pause'; $('pause').focus();
     lastT = performance.now();
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((w) => (wake = w)).catch(() => {}); } catch (e) { /* older screens */ }
@@ -218,7 +225,7 @@
       hRef = Math.max(hRef, y);
       let target;
       if (k === 'climb') target = (ride.theme.climbV || 5.5) * (gentle ? 0.85 : 1);
-      else if (k === 'brake') target = 3 * (gentle ? 0.85 : 1);
+      else if (k === 'brake') target = Math.max(0.35, Math.min(3, (tk.total - STOP_AT - d) * 0.3)); // ease to a stop at the platform
       else if (k === 'start') target = 4 * (gentle ? 0.85 : 1);
       else target = Math.max(6, Math.sqrt(2 * 9.8 * Math.max(0, hRef + 1 - y)) * mul);
       v += (target - v) * Math.min(1, dt * 1.6);
@@ -235,7 +242,8 @@
         chips.forEach((c, i) => (c.className = 'chip' + (i < seg ? ' done' : i === seg ? ' on' : '')));
         lastSeg = seg;
       }
-      $('pin').style.left = `calc(6px + (100% - 16px) * ${Math.min(1, d / tk.total)})`;
+      /* the little progress pin and countdown ring only need ten updates a second */
+      if (now - hudAt > 100) { hudAt = now; $('pin').style.transform = `translateX(${(Math.min(1, d / tk.total) * pinRun).toFixed(1)}px)`; $('ring').style.strokeDashoffset = ringTo.toFixed(0); }
       if (ac && soundOn) {
         const snd = ride.theme.sound.climb;
         wind.gain.value = k === 'climb' && snd === 'rumble' ? 0.3 : Math.min(0.35, Math.max(0, (v - 5) / 40));
@@ -247,9 +255,11 @@
       /* a TV stick that cannot keep up gets a softer picture */
       frames++; if (raw > 0.036) slow++;
       if (frames >= 90) { if (slow > 45) world.easeOff(); frames = slow = 0; }
-      if (d >= tk.total - 1) finish();
+      /* stopped at the platform: a few seconds to wave at everyone, then the end card */
+      if (d >= tk.total - STOP_AT - 0.3) { d = tk.total - STOP_AT - 0.3; v = 0; quiet(); dwell += dt; if (dwell > 3.5) finish(); }
     }
     if (running) world.place(d, reduce);
+    world.update(now / 1000);
     world.render();
   }
 

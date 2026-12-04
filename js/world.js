@@ -9,7 +9,10 @@
     try { renderer = new T3.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
     catch (e) { return null; }
     const V = T3.Vector3;
-    let ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    /* TVs and TV sticks have small graphics chips: draw at about 720p there and let the TV scale
+       it up. A smooth soft picture beats a sharp jerky one. */
+    const tvLike = window.parent !== window || /[?&]tv=1/.test(location.search) || /AFT|Android TV|GoogleTV|Google TV|SmartTV|BRAVIA|CrKey|Tizen|Web0S/i.test(navigator.userAgent);
+    let ratio = tvLike ? Math.min(window.devicePixelRatio || 1, 1280 / Math.max(640, window.innerWidth)) : Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(ratio);
     stage.appendChild(renderer.domElement);
 
@@ -20,7 +23,7 @@
     const o = new T3.Object3D();
     const col = new T3.Color();
 
-    let world = null, car = null, skyGroup = null, tk = null, P = [], T = [], ci = 0, lastD = 0;
+    let world = null, car = null, skyGroup = null, tk = null, P = [], T = [], ci = 0, lastD = 0, crowds = [];
 
     const frame = (i) => {
       const r = new V().crossVectors(T[i], UP).normalize();
@@ -98,7 +101,7 @@
       T = [];
       for (let i = 0; i < N; i++) T.push(P[Math.min(i + 1, N - 1)].clone().sub(P[Math.max(i - 1, 0)]).normalize());
       const ROLL = tk.ROLL;
-      ci = 0; lastD = 0;
+      ci = 0; la = 0; lastD = 0; crowds = [];
 
       world = new T3.Group(); scene.add(world);
       scene.fog = new T3.Fog(th.fog[0], th.fog[1], th.fog[2]);
@@ -236,24 +239,117 @@
         world.add(lights);
       }
 
+      /* a station at each end: a platform either side, a roof, and people (kids too) who wave,
+         hop and wander about */
+      station(4, 20, th, 7, false, rnd);
+      station(N - 31, N - 1, th, 30, true, rnd);
+
       car = makeCar(th.car, th.carColor); camera.add(car);
       return tk;
     }
 
     /* Put the camera `d` units along the track. */
+    const CLOTHES = ['#ff8a3d', '#ffcf5a', '#7ff0c4', '#6fb7ff', '#f472a8', '#b594ff', '#ffffff', '#e94f4f', '#3fbf7f'];
+    const SKIN = ['#f6d3b3', '#e8b88f', '#c98f62', '#a06a43', '#7a4a2b', '#ffdfc4'];
+    function station(i0, i1, th, people, isEnd, rnd) {
+      const mid = Math.floor((i0 + i1) / 2), t = T[mid].clone().setY(0).normalize(), r = new V().crossVectors(t, UP).normalize();
+      const y = P[i1].y - 0.32, len = i1 - i0 + (isEnd ? 7 : 0), c = P[i0].clone().lerp(P[i1], 0.5).addScaledVector(t, isEnd ? 3.5 : 0);
+      const yaw = Math.atan2(-t.z, t.x) + Math.PI / 2; // boxes are built long along the track
+      const box = (w, h, l, color, side, lat, yy, along) => {
+        const m = new T3.Mesh(new T3.BoxGeometry(w, h, l), lambert(color));
+        m.position.copy(c).addScaledVector(r, side * lat).addScaledVector(t, along || 0); m.position.y = yy; m.rotation.y = yaw; world.add(m); return m;
+      };
+      const floor = th.platform || '#d9c7a8';
+      [-1, 1].forEach((sd) => {
+        box(5, y, len, floor, sd, 4.1, y / 2);
+        box(0.35, 0.06, len, '#ffcf5a', sd, 1.9, y + 0.03); // the yellow line
+        if (isEnd) [-1, 1].forEach((e) => box(0.3, 4.6, 0.3, '#fff1dc', sd, 6.2, y + 2.3, e * 8));
+      });
+      if (isEnd) {
+        box(13.6, 0.3, 19, th.carColor, 0, 0, y + 4.75);
+        box(14.2, 0.5, 0.5, '#fff1dc', 0, 0, y + 4.5, 9.5);
+        for (let k = 0; k < 11; k++) box(0.5, 0.6, 0.08, CLOTHES[k % CLOTHES.length], 1, (k - 5) * 1.15, y + 3.95, 9.5); // bunting
+        /* the car in front, with a grown-up and a little one who have just arrived */
+        const front = makeCar(th.car, th.carColor), at = P[i1 - 4];
+        front.position.copy(at); front.position.y += 0.15; front.lookAt(front.position.clone().add(t)); world.add(front);
+        [[-0.45, 1.0, '#6fb7ff'], [0.4, 0.62, '#ffcf5a']].forEach(([dx, sc, shirt], k) => {
+          const b = new T3.Mesh(new T3.CylinderGeometry(0.26 * sc, 0.34 * sc, 0.9 * sc, 8), lambert(shirt));
+          b.position.copy(at).addScaledVector(r, dx).addScaledVector(t, 0.2); b.position.y += 0.3 + 0.45 * sc;
+          const hd = new T3.Mesh(new T3.SphereGeometry(0.23 * sc, 10, 8), lambert(SKIN[k + 1]));
+          hd.position.copy(b.position); hd.position.y += 0.45 * sc + 0.2 * sc; world.add(b, hd);
+        });
+        box(1.7, 0.9, 0.5, '#e94f4f', 0, 0, y + 0.75, len / 2 - 4.5); // the buffer at the end of the line
+        box(1.7, 0.25, 0.52, '#ffffff', 0, 0, y + 0.8, len / 2 - 4.5);
+      }
+      const body = new T3.CylinderGeometry(0.26, 0.34, 1, 8); body.translate(0, 0.5, 0);
+      const arm = new T3.BoxGeometry(0.11, 0.55, 0.11); arm.translate(0, 0.27, 0);
+      const crowd = {
+        at: c.clone(), t, r, y, lim: len / 2 - 1, list: [], yaw: Math.atan2(-t.z, t.x),
+        bodies: new T3.InstancedMesh(body, lambert('#ffffff'), people),
+        heads: new T3.InstancedMesh(new T3.SphereGeometry(0.23, 10, 8), lambert('#ffffff'), people),
+        arms: new T3.InstancedMesh(arm, lambert('#ffffff'), people)
+      };
+      for (let k = 0; k < people; k++) {
+        const kid = k % 3 === 1, roll = rnd();
+        const who = { side: k % 2 ? 1 : -1, along: isEnd ? (rnd() < 0.7 ? rnd() * (len / 2 - 1.5) : -rnd() * (len / 2 - 1.5)) : (rnd() - 0.5) * (len - 3), lat: 2.6 + rnd() * 3, s: kid ? 0.55 + rnd() * 0.15 : 0.92 + rnd() * 0.2, ph: rnd() * 6.3,
+          kind: kid ? (roll < 0.6 ? 'hop' : 'wave') : roll < 0.35 ? 'walk' : roll < 0.75 ? 'wave' : 'stand' };
+        crowd.list.push(who);
+        col.set(th.crowd === 'space' ? (k % 4 ? '#f4f6fb' : '#ff8a3d') : CLOTHES[Math.floor(rnd() * CLOTHES.length)]);
+        crowd.bodies.setColorAt(k, col); crowd.arms.setColorAt(k, col);
+        col.set(SKIN[Math.floor(rnd() * SKIN.length)]); crowd.heads.setColorAt(k, col);
+      }
+      world.add(crowd.bodies, crowd.heads, crowd.arms); crowds.push(crowd);
+      moveCrowd(crowd, 0);
+    }
+    /* People on the platforms: some wander, kids hop, lots wave. */
+    function moveCrowd(cr, time) {
+      cr.list.forEach((w, k) => {
+        const along = Math.max(-cr.lim, Math.min(cr.lim, w.along + (w.kind === 'walk' ? Math.sin(time * 0.22 + w.ph) * 5 : 0)));
+        const lift = w.kind === 'hop' ? Math.max(0, Math.sin(time * 5 + w.ph)) * 0.22 : w.kind === 'walk' ? Math.abs(Math.sin(time * 3 + w.ph)) * 0.04 : 0;
+        const h = 1.15 * w.s;
+        o.position.copy(cr.at).addScaledVector(cr.r, w.side * w.lat).addScaledVector(cr.t, along); o.position.y = cr.y + lift;
+        o.rotation.set(0, 0, 0); o.scale.set(w.s, h, w.s); o.updateMatrix(); cr.bodies.setMatrixAt(k, o.matrix);
+        o.position.y += h + 0.2 * w.s; o.scale.set(w.s, w.s, w.s); o.updateMatrix(); cr.heads.setMatrixAt(k, o.matrix);
+        const waving = w.kind === 'wave' || w.kind === 'hop';
+        o.position.y = cr.y + lift + h * 0.82; o.position.addScaledVector(cr.t, 0.33 * w.s);
+        o.rotation.set(0, cr.yaw, 0); o.rotateZ(waving ? -0.5 + Math.sin(time * 6 + w.ph) * 0.45 : Math.PI - 0.12);
+        o.updateMatrix(); cr.arms.setMatrixAt(k, o.matrix);
+      });
+      cr.bodies.instanceMatrix.needsUpdate = cr.heads.instanceMatrix.needsUpdate = cr.arms.instanceMatrix.needsUpdate = true;
+    }
+    /* Only the station you can see is kept moving. */
+    function update(time) { for (const cr of crowds) if (cr.at.distanceToSquared(camera.position) < 150 * 150) moveCrowd(cr, time); }
+
+    /* Where the track is `dist` units along, as a smooth curve through the points (not straight
+       hops between them). Past the end it carries straight on, so the view never dips. */
+    const pA = new V(), tA = new V(), rA = new V(), uA = new V(), pB = new V(), tB = new V(), rB = new V(), uB = new V();
+    let la = 0;
+    function idxAt(dist, i) { const S = tk.S, N = tk.N; if (S[i] > dist) i = 0; while (i < N - 2 && S[i + 1] < dist) i++; return i; }
+    function sample(dist, i, outP, outT) {
+      const N = tk.N, S = tk.S;
+      if (dist >= tk.total) { outT.copy(T[N - 1]); outP.copy(P[N - 1]).addScaledVector(outT, dist - tk.total); return tk.ROLL[N - 1]; }
+      const f = Math.min(1, Math.max(0, (dist - S[i]) / (S[i + 1] - S[i] || 1))), f2 = f * f, f3 = f2 * f;
+      const p0 = P[Math.max(i - 1, 0)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(i + 2, N - 1)];
+      const cr = (a, b, c, e) => 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - e) * f2 + (3 * b - a - 3 * c + e) * f3);
+      outP.set(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y), cr(p0.z, p1.z, p2.z, p3.z));
+      outT.copy(T[i]).lerp(T[i + 1], f).normalize();
+      return tk.ROLL[i] * (1 - f) + tk.ROLL[i + 1] * f;
+    }
+    /* Put the camera `d` units along the track. Nothing here makes new objects: on a TV stick,
+       clearing those away is what makes a picture stutter. */
     function place(d, calm) {
       if (!tk) return;
-      const N = tk.N, S = tk.S;
-      if (d < lastD) ci = 0;
+      if (d < lastD) ci = la = 0;
       lastD = d;
-      while (ci < N - 2 && S[ci + 1] < d) ci++;
-      const f = Math.min(1, Math.max(0, (d - S[ci]) / (S[ci + 1] - S[ci] || 1)));
-      const p = P[ci].clone().lerp(P[ci + 1], f), roll = (tk.ROLL[ci] * (1 - f) + tk.ROLL[ci + 1] * f) * (calm ? 0.4 : 1);
-      const fr = frame(ci);
-      camera.position.copy(p).addScaledVector(fr.u, 1.45);
-      let la = ci; while (la < N - 1 && S[la] < d + 7) la++;
-      camera.up.copy(fr.u).multiplyScalar(Math.cos(roll)).addScaledVector(fr.r, Math.sin(roll));
-      camera.lookAt(P[la].clone().addScaledVector(frame(la).u, 1.1));
+      ci = idxAt(d, ci);
+      const roll = sample(d, ci, pA, tA) * (calm ? 0.4 : 1);
+      rA.crossVectors(tA, UP).normalize(); uA.crossVectors(rA, tA).normalize();
+      camera.position.copy(pA).addScaledVector(uA, 1.45);
+      la = idxAt(d + 7, Math.max(la, ci));
+      sample(d + 7, la, pB, tB);
+      rB.crossVectors(tB, UP).normalize(); uB.crossVectors(rB, tB).normalize();
+      camera.up.copy(uA).multiplyScalar(Math.cos(roll)).addScaledVector(rA, Math.sin(roll));
+      camera.lookAt(pB.addScaledVector(uB, 1.1));
       skyGroup.position.copy(camera.position);
       return ci;
     }
@@ -270,7 +366,7 @@
     }
     window.addEventListener('resize', resize); resize();
 
-    return { load, place, resize, easeOff, render: () => renderer.render(scene, camera), index: () => ci, y: () => (P[ci] ? P[ci].y : 0) };
+    return { load, place, update, resize, easeOff, cam: () => camera, render: () => renderer.render(scene, camera), index: () => ci, y: () => (P[ci] ? P[ci].y : 0) };
   }
 
   window.RideWorld = { create };

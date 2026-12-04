@@ -1,6 +1,6 @@
 /* Ride along: keeps the whole app on the device after the first visit, so rides start with no
    internet. Bump VERSION when files change. */
-const VERSION = 'ride-along-v1';
+const VERSION = 'ride-along-v2';
 const FILES = ['./', 'index.html', 'remote.html', 'manifest.webmanifest', 'css/style.css',
   'js/rides.js', 'js/track.js', 'js/world.js', 'js/app.js', 'js/remote.js', 'js/phone.js',
   'vendor/three.min.js', 'vendor/qrcode.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

@@ -29,7 +29,7 @@
     bumps: { kid: 'Bumpy bumps!', parent: 'Little <b>bounces</b>, soft and small', prep: 'Little bumps coming', icon: 'wave', short: 'Bumps' },
     sway: { kid: 'Wiggle wiggle!', parent: '<b>Sway</b> slowly side to side', prep: 'Get ready to sway', icon: 'sway', short: 'Sway' },
     tunnel: { kid: 'Into the tunnel!', parent: '<b>Cuddle</b> in close and duck down', prep: 'Tunnel coming, cuddle in', icon: 'arch', short: 'Tunnel' },
-    brake: { kid: 'Slowing down…', parent: '<b>Big hug</b> at the station', prep: '', icon: 'dot', short: 'Hug' }
+    brake: { kid: 'Slowing down…', parent: '<b>Big hug</b> at the station, wave hello', prep: '', icon: 'dot', short: 'Hug' }
   };
 
   const RIDES = [
@@ -75,7 +75,7 @@
         hemi: ['#ffffff', '#9fb4d0', 1.0], light: ['#fff4d6', 0.55],
         sun: { kind: 'disc', color: '#fff3b0', at: [240, 190, -480], size: 90 },
         rail: '#4b5568', tie: '#7a5236', support: '#7a5236',
-        car: 'train', carColor: '#d8342c', scenery: 'alps',
+        car: 'train', carColor: '#d8342c', scenery: 'alps', platform: '#b9a58a',
         arch: '#5a5f73',
         sound: { wind: 420, climb: 'chug' }
       },
@@ -114,7 +114,7 @@
         hemi: ['#c9d6ff', '#1a1f3d', 0.9], light: ['#ffffff', 0.6],
         sun: { kind: 'none' },
         rail: '#7ff0c4', railGlow: true, tie: '#3d4a86', support: null,
-        car: 'rocket', carColor: '#e94f4f', scenery: 'space',
+        car: 'rocket', carColor: '#e94f4f', scenery: 'space', platform: '#aeb4c6', crowd: 'space',
         climbV: 7.5,
         sound: { wind: 260, climb: 'rumble' }
       },
@@ -152,7 +152,7 @@
         hemi: ['#ffffff', '#3aa0d8', 1.0], light: ['#fff6d8', 0.6],
         sun: { kind: 'disc', color: '#ffe680', at: [-220, 230, -460], size: 100 },
         rail: '#ffffff', tie: '#7fd8f0', tieEvery: 1, tieSize: [1.6, 0.06, 1.08], support: '#f4f8fb',
-        car: 'ring', carColor: '#ffd23f', scenery: 'ocean',
+        car: 'ring', carColor: '#ffd23f', scenery: 'ocean', platform: '#f3e3b8',
         arch: 'rainbow',
         sound: { wind: 900, climb: 'none' }
       },

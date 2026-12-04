@@ -1,0 +1,13 @@
+{
+  "name": "ride-along",
+  "version": "1.0.0",
+  "description": "A free pretend roller coaster for a grown-up and a little one.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "voice-lines": "node tools/voice-lines.js"
+  },
+  "engines": { "node": ">=18" }
+}

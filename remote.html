@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ride along remote</title>
+<meta name="theme-color" content="#1c1230">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="phone">
+<main class="rc">
+  <h1>Ride <span>along</span></h1>
+  <p class="status" id="status">Connecting to the TV…</p>
+  <div class="now" id="now"><div class="kid" id="kid">Pick a ride</div><div class="small" id="parent">Then press Start when you are both sitting low and comfy.</div></div>
+  <div class="big">
+    <button class="go" id="go">Start the ride</button>
+    <button id="pause" disabled>Pause</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+  <div class="rides" id="rides" role="group" aria-label="Pick a ride"></div>
+  <div class="mode" role="group" aria-label="Speed">
+    <button id="mGentle" aria-pressed="true">Gentle</button>
+    <button id="mBig" aria-pressed="false">Faster</button>
+    <button id="snd" aria-pressed="true">Sound on</button>
+  </div>
+  <p class="safeLine">Sit low, hold them close, support the head and neck. Tilt and lift slowly. If they are not smiling, the ride is over.</p>
+</main>
+<script src="js/rides.js"></script>
+<script src="js/phone.js"></script>
+</body>
+</html>

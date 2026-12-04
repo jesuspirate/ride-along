@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ride along</title>
+<meta name="description" content="A free pretend roller coaster for a grown-up and a little one. The TV shows the ride and tells you when to tilt, lift and swoop. No ads, no accounts.">
+<meta name="theme-color" content="#1c1230">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+
+<div class="hud top" id="hudTop" hidden>
+  <div class="name" id="rideName"></div>
+  <div class="cue hide" id="cue" aria-live="off">
+    <div class="ico"><svg viewBox="0 0 100 100" id="arrow"></svg><svg class="ring" viewBox="0 0 100 100"><circle id="ring" cx="50" cy="50" r="46" fill="none" stroke="#fff7ec" stroke-width="5" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0"/></svg><div class="count" id="count"></div></div>
+    <div><div class="kid" id="kid">Ready?</div><div class="small" id="parent"></div></div>
+  </div>
+</div>
+
+<div class="hud bottom" id="hudBottom" hidden>
+  <div class="track" id="track"><div class="pin" id="pin"></div></div>
+  <div class="btns">
+    <button id="pause">Pause</button>
+    <button id="stop">Stop</button>
+  </div>
+</div>
+
+<div class="paused" id="pausedCard" hidden>Paused. Press OK to carry on.</div>
+
+<main class="over" id="start">
+  <div class="panel">
+    <div>
+      <h1>Ride <span>along</span></h1>
+      <p class="lead">A pretend roller coaster for a grown-up and a little one. The screen shows the ride and tells you when to tilt, lift and swoop. You are the coaster.</p>
+      <div class="rides" id="rides" role="group" aria-label="Pick a ride"></div>
+      <div class="opts">
+        <div class="mode" role="group" aria-label="Speed">
+          <button id="mGentle" aria-pressed="true">Gentle, for little ones</button>
+          <button id="mBig" aria-pressed="false">Faster, for big kids</button>
+        </div>
+        <div class="mode" role="group" aria-label="Sound">
+          <button id="snd" aria-pressed="true">Sound on</button>
+          <button id="voice" aria-pressed="true">Spoken cues on</button>
+        </div>
+      </div>
+      <button class="go" id="go">Start the ride</button>
+      <div class="keys" id="keys">TV remote: OK starts and pauses, Back stops. Keyboard: Space pauses, Esc stops.</div>
+    </div>
+    <div class="side">
+      <div class="safe">
+        <h2>Before you ride</h2>
+        <ul>
+          <li>Sit low, on the floor or the couch, never standing.</li>
+          <li>Hold them close, their back against your chest.</li>
+          <li>Support the head and neck the whole time.</li>
+          <li>Tilt and lift slowly. Never shake, bounce hard or toss.</li>
+          <li>Only for children who sit up steadily on their own.</li>
+          <li>If they are not smiling, the ride is over.</li>
+        </ul>
+        <p>Little necks are fragile. When in doubt, ask your pediatrician.</p>
+      </div>
+      <div class="remote" id="remoteCard" hidden>
+        <div id="qr" class="qr"></div>
+        <div>
+          <h2>Phone as the remote</h2>
+          <p>Scan to start, pause and pick rides from a phone. <span id="remoteOn" hidden>A phone is connected.</span></p>
+        </div>
+      </div>
+      <p class="free">Free for everyone. No ads, no accounts, nothing plays on its own.</p>
+    </div>
+  </div>
+</main>
+
+<div class="over" id="end" hidden>
+  <div class="panel one">
+    <div>
+      <h1 id="endTitle">What a <span>ride!</span></h1>
+      <p class="lead" id="endLead">Big hug at the station. Again, or time for something calm?</p>
+      <div class="btns center"><button class="go" id="again">Ride again</button><button id="menu">Pick a ride</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="over" id="nogl" hidden>
+  <div class="panel one"><div><h1>Ride <span>along</span></h1><p class="lead">This screen cannot draw the ride (it needs WebGL). Try it on another TV, a laptop or a phone.</p></div></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/rides.js"></script>
+<script src="js/track.js"></script>
+<script src="js/world.js"></script>
+<script src="js/app.js"></script>
+<script src="js/remote.js"></script>
+</body>
+</html>

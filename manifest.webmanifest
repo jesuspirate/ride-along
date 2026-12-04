@@ -1,0 +1,15 @@
+{
+  "name": "Ride along",
+  "short_name": "Ride along",
+  "description": "A free pretend roller coaster for a grown-up and a little one.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1c1230",
+  "theme_color": "#1c1230",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

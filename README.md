@@ -46,10 +46,12 @@ Phones, tablets and computers speak the cues with their built-in voice. Many TV 
 voice of their own, so they fall back to chimes unless recorded clips are present:
 
 ```
-npm run voice-lines            # lists every line and the file name to record it under
-# save each one as voice/<name>.mp3, then
-node tools/voice-lines.js --index
+export ELEVENLABS_API_KEY=...   # your own key, never committed
+node tools/make-voice.js        # records every missing line into voice/
 ```
+
+Or record them yourself: `npm run voice-lines` lists every line and its file name; save each as
+`voice/<name>.mp3`, then run `node tools/voice-lines.js --index`.
 
 ## Make a ride
 
